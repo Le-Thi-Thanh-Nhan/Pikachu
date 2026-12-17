@@ -1,11 +1,10 @@
 import React from 'react';
-import { THEMES, DIFFICULTIES } from '../data/themes';
+import { THEMES } from '../data/themes';
 
 export default function HeaderBar({
   themeId,
   onChangeTheme,
-  difficultyId,
-  onChangeDifficulty,
+  levelConfig,
   soundEnabled,
   onToggleSound,
 }) {
@@ -16,8 +15,19 @@ export default function HeaderBar({
           {THEMES[themeId]?.badge || '🐾'}
         </span>
         <div>
-          <h1 className="brand-title">Nối Hình Onet</h1>
-          <p className="brand-subtitle">Tìm và nối 2 hình giống nhau tối đa 3 đoạn thẳng</p>
+          <div className="brand-title-row">
+            <h1 className="brand-title">Nối Hình Onet</h1>
+            <span className="level-badge">Level {levelConfig.level}</span>
+            <span
+              className="shift-badge"
+              title={levelConfig.shiftMode.description}
+            >
+              {levelConfig.shiftMode.icon} {levelConfig.shiftMode.name}
+            </span>
+          </div>
+          <p className="brand-subtitle">
+            Bảng {levelConfig.rows}×{levelConfig.cols} · {levelConfig.shiftMode.description}
+          </p>
         </div>
       </div>
 
@@ -33,19 +43,6 @@ export default function HeaderBar({
             >
               <span>{theme.badge}</span>
               <span>{theme.name}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="segmented-control" role="group" aria-label="Chọn độ khó">
-          {Object.values(DIFFICULTIES).map((diff) => (
-            <button
-              key={diff.id}
-              type="button"
-              className={`seg-btn ${difficultyId === diff.id ? 'active' : ''}`}
-              onClick={() => onChangeDifficulty(diff.id)}
-            >
-              {diff.name} ({diff.rows}×{diff.cols})
             </button>
           ))}
         </div>

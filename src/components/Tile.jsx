@@ -8,6 +8,7 @@ export default function Tile({
   isHinted,
   isMismatch,
   isMatching,
+  isSwapMode,
   onSelect,
 }) {
   if (!tile) {
@@ -20,6 +21,7 @@ export default function Tile({
     isHinted ? 'hinted' : '',
     isMismatch ? 'mismatch' : '',
     isMatching ? 'matching' : '',
+    isSwapMode ? 'swap-target' : '',
   ]
     .filter(Boolean)
     .join(' ');

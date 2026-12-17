@@ -9,20 +9,30 @@ function formatTime(seconds) {
 export default function StatsBar({
   score,
   combo,
+  lives,
+  maxLives,
+  lifePrice,
+  canBuyLife,
   remainingPairs,
   totalPairs,
   timeLeft,
   maxTime,
   hintsLeft,
+  timeBoostsLeft,
+  swapsLeft,
+  swapMode,
   shufflesLeft,
   isPaused,
   status,
+  onBuyLife,
   onHint,
+  onTimeBoost,
+  onToggleSwapMode,
   onShuffle,
   onTogglePause,
   onRestart,
 }) {
-  const timePercent = maxTime > 0 ? Math.max(0, (timeLeft / maxTime) * 100) : 0;
+  const timePercent = maxTime > 0 ? Math.min(100, Math.max(0, (timeLeft / maxTime) * 100)) : 0;
   const isLowTime = timeLeft <= 20;
   const isPlaying = status === 'playing';
 
@@ -35,10 +45,30 @@ export default function StatsBar({
           {combo > 1 && <span className="combo-pill">Combo ×{combo}</span>}
         </div>
 
+        <div className="metric-card lives-card">
+          <span className="metric-label">Mạng</span>
+          <strong className="metric-value lives-value">
+            ❤️ {lives}/{maxLives}
+          </strong>
+          <button
+            type="button"
+            className="buy-life-btn"
+            onClick={onBuyLife}
+            disabled={!canBuyLife || !isPlaying || isPaused}
+            title={
+              lives >= maxLives
+                ? 'Đã đạt số mạng tối đa'
+                : `Đổi 1 mạng với giá ${lifePrice.toLocaleString('vi-VN')} điểm`
+            }
+          >
+            +1 ❤️ ({lifePrice.toLocaleString('vi-VN')}đ)
+          </button>
+        </div>
+
         <div className="metric-card">
-          <span className="metric-label">Cặp còn lại</span>
+          <span className="metric-label">Cặp</span>
           <strong className="metric-value">
-            {remainingPairs} / {totalPairs}
+            {remainingPairs}/{totalPairs}
           </strong>
         </div>
 
@@ -66,12 +96,32 @@ export default function StatsBar({
 
         <button
           type="button"
+          className="action-btn time-btn"
+          onClick={onTimeBoost}
+          disabled={!isPlaying || isPaused || timeBoostsLeft <= 0}
+          title="Cộng thêm 30 giây cho lượt chơi hiện tại"
+        >
+          ⏱️ +30s ({timeBoostsLeft})
+        </button>
+
+        <button
+          type="button"
+          className={`action-btn swap-btn ${swapMode ? 'active' : ''}`}
+          onClick={onToggleSwapMode}
+          disabled={!isPlaying || isPaused || (swapsLeft <= 0 && !swapMode)}
+          title="Chọn 2 ô bất kỳ để hoán đổi vị trí cho nhau"
+        >
+          🔄 {swapMode ? 'Đang chọn 2 ô...' : `Hoán đổi (${swapsLeft})`}
+        </button>
+
+        <button
+          type="button"
           className="action-btn shuffle-btn"
           onClick={onShuffle}
           disabled={!isPlaying || isPaused || shufflesLeft <= 0}
           title="Đảo vị trí các hình còn lại"
         >
-          🔀 Đảo bảng ({shufflesLeft})
+          🔀 Đảo ({shufflesLeft})
         </button>
 
         <button
@@ -80,11 +130,11 @@ export default function StatsBar({
           onClick={onTogglePause}
           disabled={!isPlaying}
         >
-          {isPaused ? '▶ Tiếp tục' : '⏸ Tạm dừng'}
+          {isPaused ? '▶ Tiếp' : '⏸ Dừng'}
         </button>
 
         <button type="button" className="action-btn restart-btn" onClick={onRestart}>
-          ↻ Chơi lại
+          ↻ Lại
         </button>
       </div>
     </section>

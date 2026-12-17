@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { THEMES, DIFFICULTIES } from './data/themes';
+import { THEMES } from './data/themes';
+import { getLevelConfig } from './data/levels';
 import { findConnectingPath, findAnyValidPair } from './utils/pathfinding';
 import {
   createBoard,
   shuffleRemainingTiles,
   countRemainingTiles,
 } from './utils/boardGenerator';
+import { applyBoardShift } from './utils/boardShift';
 import {
   playSelectSound,
   playMatchSound,
@@ -19,24 +21,33 @@ import StatsBar from './components/StatsBar';
 import GameBoard from './components/GameBoard';
 import GameModal from './components/GameModal';
 
+const INITIAL_LIVES = 3;
+const MAX_LIVES = 5;
+const REVIVE_BONUS_SECONDS = 120;
+const BASE_LIFE_PRICE = 2500;
+const LIFE_PRICE_STEP = 1500;
+
 const INITIAL_HINTS = 3;
+const INITIAL_TIME_BOOSTS = 2;
+const INITIAL_SWAPS = 2;
 const INITIAL_SHUFFLES = 3;
+const TIME_BOOST_SECONDS = 30;
 const COMBO_WINDOW_MS = 3500;
 
 export default function App() {
   const [themeId, setThemeId] = useState('animals');
-  const [difficultyId, setDifficultyId] = useState('easy');
+  const [level, setLevel] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
 
-  const difficulty = DIFFICULTIES[difficultyId];
+  const levelConfig = getLevelConfig(level);
   const theme = THEMES[themeId];
 
   const [board, setBoard] = useState(() =>
     createBoard(
-      DIFFICULTIES.easy.rows,
-      DIFFICULTIES.easy.cols,
-      THEMES.animals.tiles,
-      DIFFICULTIES.easy.distinctTypes
+      levelConfig.rows,
+      levelConfig.cols,
+      theme.tiles,
+      levelConfig.distinctTypes
     )
   );
   const [selected, setSelected] = useState(null);
@@ -47,11 +58,19 @@ export default function App() {
 
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(DIFFICULTIES.easy.timeSeconds);
+  const [lives, setLives] = useState(INITIAL_LIVES);
+  const [livesBought, setLivesBought] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(levelConfig.timeSeconds);
+  const [maxTime, setMaxTime] = useState(levelConfig.timeSeconds);
+
   const [hintsLeft, setHintsLeft] = useState(INITIAL_HINTS);
+  const [timeBoostsLeft, setTimeBoostsLeft] = useState(INITIAL_TIME_BOOSTS);
+  const [swapsLeft, setSwapsLeft] = useState(INITIAL_SWAPS);
+  const [swapMode, setSwapMode] = useState(false);
   const [shufflesLeft, setShufflesLeft] = useState(INITIAL_SHUFFLES);
+
   const [isPaused, setIsPaused] = useState(false);
-  const [status, setStatus] = useState('playing'); // 'playing' | 'won' | 'lost'
+  const [status, setStatus] = useState('playing'); // 'playing' | 'revive' | 'won' | 'lost'
   const [toast, setToast] = useState('');
 
   const lastMatchTimeRef = useRef(0);
@@ -80,18 +99,19 @@ export default function App() {
     }, 2400);
   }, []);
 
-  const startNewGame = useCallback(
-    (nextThemeId = themeId, nextDifficultyId = difficultyId) => {
+  const setupLevelBoard = useCallback(
+    (targetLevel, targetThemeId, { resetRun = false } = {}) => {
       clearPendingTimers();
-      const nextDiff = DIFFICULTIES[nextDifficultyId];
-      const nextTheme = THEMES[nextThemeId];
+      const nextCfg = getLevelConfig(targetLevel);
+      const nextTheme = THEMES[targetThemeId];
 
+      setLevel(nextCfg.level);
       setBoard(
         createBoard(
-          nextDiff.rows,
-          nextDiff.cols,
+          nextCfg.rows,
+          nextCfg.cols,
           nextTheme.tiles,
-          nextDiff.distinctTypes
+          nextCfg.distinctTypes
         )
       );
       setSelected(null);
@@ -99,16 +119,31 @@ export default function App() {
       setMismatchPair(null);
       setMatchingPair(null);
       setActivePath(null);
-      setScore(0);
+      setSwapMode(false);
       setCombo(0);
-      setTimeLeft(nextDiff.timeSeconds);
-      setHintsLeft(INITIAL_HINTS);
-      setShufflesLeft(INITIAL_SHUFFLES);
+      setTimeLeft(nextCfg.timeSeconds);
+      setMaxTime(nextCfg.timeSeconds);
       setIsPaused(false);
       setStatus('playing');
       lastMatchTimeRef.current = 0;
+
+      if (resetRun) {
+        setScore(0);
+        setLives(INITIAL_LIVES);
+        setLivesBought(0);
+        setHintsLeft(INITIAL_HINTS);
+        setTimeBoostsLeft(INITIAL_TIME_BOOSTS);
+        setSwapsLeft(INITIAL_SWAPS);
+        setShufflesLeft(INITIAL_SHUFFLES);
+      } else {
+        // Thưởng thêm +1 đạo cụ mỗi khi qua màn (tối đa 5)
+        setHintsLeft((v) => Math.min(5, v + 1));
+        setTimeBoostsLeft((v) => Math.min(5, v + 1));
+        setSwapsLeft((v) => Math.min(5, v + 1));
+        setShufflesLeft((v) => Math.min(5, v + 1));
+      }
     },
-    [clearPendingTimers, difficultyId, themeId]
+    [clearPendingTimers]
   );
 
   // Bộ đếm thời gian
@@ -119,7 +154,11 @@ export default function App() {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          setStatus('lost');
+          if (lives > 0) {
+            setStatus('revive');
+          } else {
+            setStatus('lost');
+          }
           playGameOverSound(soundEnabled);
           return 0;
         }
@@ -128,7 +167,7 @@ export default function App() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [status, isPaused, soundEnabled]);
+  }, [status, isPaused, lives, soundEnabled]);
 
   useEffect(() => {
     return () => {
@@ -140,13 +179,7 @@ export default function App() {
   const handleChangeTheme = (nextThemeId) => {
     if (nextThemeId === themeId) return;
     setThemeId(nextThemeId);
-    startNewGame(nextThemeId, difficultyId);
-  };
-
-  const handleChangeDifficulty = (nextDiffId) => {
-    if (nextDiffId === difficultyId) return;
-    setDifficultyId(nextDiffId);
-    startNewGame(themeId, nextDiffId);
+    setupLevelBoard(1, nextThemeId, { resetRun: true });
   };
 
   const handleSelectTile = (r, c) => {
@@ -167,6 +200,30 @@ export default function App() {
 
     const posA = selected;
     const posB = { r, c };
+
+    // Chế độ đạo cụ Hoán đổi 2 ô thú
+    if (swapMode) {
+      setBoard((prevBoard) => {
+        const nextBoard = prevBoard.map((row) => [...row]);
+        const temp = nextBoard[posA.r][posA.c];
+        nextBoard[posA.r][posA.c] = nextBoard[posB.r][posB.c];
+        nextBoard[posB.r][posB.c] = temp;
+
+        if (!findAnyValidPair(nextBoard)) {
+          showToast('Sau hoán đổi chưa có cặp nối — Đã tự động đảo bảng!');
+          return shuffleRemainingTiles(nextBoard);
+        }
+        return nextBoard;
+      });
+      setSelected(null);
+      setHintPair(null);
+      setSwapMode(false);
+      setSwapsLeft((prev) => Math.max(0, prev - 1));
+      playShuffleSound(soundEnabled);
+      showToast('Đã hoán đổi vị trí 2 ô!');
+      return;
+    }
+
     const path = findConnectingPath(board, posA, posB);
 
     if (path) {
@@ -190,21 +247,26 @@ export default function App() {
           nextBoard[posA.r][posA.c] = null;
           nextBoard[posB.r][posB.c] = null;
 
-          const remaining = countRemainingTiles(nextBoard);
+          const shiftedBoard = applyBoardShift(
+            nextBoard,
+            levelConfig.shiftMode.id
+          );
+
+          const remaining = countRemainingTiles(shiftedBoard);
           if (remaining === 0) {
             setStatus('won');
             setScore((s) => s + timeLeft * 10);
             playWinSound(soundEnabled);
-            return nextBoard;
+            return shiftedBoard;
           }
 
-          if (!findAnyValidPair(nextBoard)) {
+          if (!findAnyValidPair(shiftedBoard)) {
             playShuffleSound(soundEnabled);
             showToast('Không còn nước đi — Đã tự động đảo bảng!');
-            return shuffleRemainingTiles(nextBoard);
+            return shuffleRemainingTiles(shiftedBoard);
           }
 
-          return nextBoard;
+          return shiftedBoard;
         });
 
         setMatchingPair(null);
@@ -227,6 +289,30 @@ export default function App() {
     }
   };
 
+  const lifePrice = BASE_LIFE_PRICE + livesBought * LIFE_PRICE_STEP;
+  const canBuyLife = score >= lifePrice && lives < MAX_LIVES;
+
+  const handleBuyLife = () => {
+    if (!canBuyLife || status !== 'playing' || isPaused) return;
+    setScore((prev) => prev - lifePrice);
+    setLives((prev) => prev + 1);
+    setLivesBought((prev) => prev + 1);
+    playWinSound(soundEnabled);
+    showToast('Đã đổi +1 mạng thành công!');
+  };
+
+  const handleRevive = () => {
+    if (lives <= 0) return;
+    setLives((prev) => prev - 1);
+    setTimeLeft(REVIVE_BONUS_SECONDS);
+    setMaxTime((prev) => Math.max(prev, REVIVE_BONUS_SECONDS));
+    setStatus('playing');
+    setSelected(null);
+    setSwapMode(false);
+    playShuffleSound(soundEnabled);
+    showToast('Đã hồi sinh! +2 phút chơi tiếp.');
+  };
+
   const handleHint = () => {
     if (status !== 'playing' || isPaused || hintsLeft <= 0 || matchingPair) return;
     const pair = findAnyValidPair(board);
@@ -241,10 +327,27 @@ export default function App() {
     playSelectSound(soundEnabled);
   };
 
+  const handleTimeBoost = () => {
+    if (status !== 'playing' || isPaused || timeBoostsLeft <= 0) return;
+    setTimeLeft((prev) => prev + TIME_BOOST_SECONDS);
+    setMaxTime((prev) => Math.max(prev, timeLeft + TIME_BOOST_SECONDS));
+    setTimeBoostsLeft((prev) => prev - 1);
+    playSelectSound(soundEnabled);
+    showToast(`Đã cộng thêm +${TIME_BOOST_SECONDS} giây!`);
+  };
+
+  const handleToggleSwapMode = () => {
+    if (status !== 'playing' || isPaused || matchingPair) return;
+    if (!swapMode && swapsLeft <= 0) return;
+    setSelected(null);
+    setSwapMode((prev) => !prev);
+  };
+
   const handleShuffle = () => {
     if (status !== 'playing' || isPaused || shufflesLeft <= 0 || matchingPair) return;
     setSelected(null);
     setHintPair(null);
+    setSwapMode(false);
     setBoard((prev) => shuffleRemainingTiles(prev));
     setShufflesLeft((prev) => prev - 1);
     playShuffleSound(soundEnabled);
@@ -252,7 +355,7 @@ export default function App() {
   };
 
   const remainingPairs = countRemainingTiles(board) / 2;
-  const totalPairs = (difficulty.rows * difficulty.cols) / 2;
+  const totalPairs = (levelConfig.rows * levelConfig.cols) / 2;
 
   return (
     <div className="app-shell">
@@ -260,8 +363,7 @@ export default function App() {
         <HeaderBar
           themeId={themeId}
           onChangeTheme={handleChangeTheme}
-          difficultyId={difficultyId}
-          onChangeDifficulty={handleChangeDifficulty}
+          levelConfig={levelConfig}
           soundEnabled={soundEnabled}
           onToggleSound={() => setSoundEnabled((prev) => !prev)}
         />
@@ -269,18 +371,28 @@ export default function App() {
         <StatsBar
           score={score}
           combo={combo}
+          lives={lives}
+          maxLives={MAX_LIVES}
+          lifePrice={lifePrice}
+          canBuyLife={canBuyLife}
           remainingPairs={remainingPairs}
           totalPairs={totalPairs}
           timeLeft={timeLeft}
-          maxTime={difficulty.timeSeconds}
+          maxTime={maxTime}
           hintsLeft={hintsLeft}
+          timeBoostsLeft={timeBoostsLeft}
+          swapsLeft={swapsLeft}
+          swapMode={swapMode}
           shufflesLeft={shufflesLeft}
           isPaused={isPaused}
           status={status}
+          onBuyLife={handleBuyLife}
           onHint={handleHint}
+          onTimeBoost={handleTimeBoost}
+          onToggleSwapMode={handleToggleSwapMode}
           onShuffle={handleShuffle}
           onTogglePause={() => setIsPaused((prev) => !prev)}
-          onRestart={() => startNewGame()}
+          onRestart={() => setupLevelBoard(1, themeId, { resetRun: true })}
         />
 
         {toast && (
@@ -297,6 +409,7 @@ export default function App() {
             mismatchPair={mismatchPair}
             matchingPair={matchingPair}
             activePath={activePath}
+            swapMode={swapMode}
             isPaused={isPaused}
             onSelectTile={handleSelectTile}
           />
@@ -304,7 +417,7 @@ export default function App() {
 
         <footer className="app-footer">
           <span>
-            Chủ đề hiện tại: <strong>{theme.badge} {theme.name}</strong> · Chọn 2 hình giống nhau nối được bằng tối đa 3 đoạn thẳng để làm chúng biến mất.
+            Chủ đề: <strong>{theme.badge} {theme.name}</strong> · Cứ mỗi 5 level sẽ tăng kích thước bảng · Đổi mạng bằng điểm (tối đa {MAX_LIVES} mạng).
           </span>
         </footer>
       </div>
@@ -312,10 +425,14 @@ export default function App() {
       <GameModal
         status={status}
         isPaused={isPaused}
+        level={level}
+        lives={lives}
         score={score}
         timeLeft={timeLeft}
         onResume={() => setIsPaused(false)}
-        onRestart={() => startNewGame()}
+        onRevive={handleRevive}
+        onNextLevel={() => setupLevelBoard(level + 1, themeId, { resetRun: false })}
+        onRestart={() => setupLevelBoard(1, themeId, { resetRun: true })}
       />
     </div>
   );

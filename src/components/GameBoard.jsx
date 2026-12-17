@@ -22,6 +22,7 @@ export default function GameBoard({
   mismatchPair,
   matchingPair,
   activePath,
+  swapMode,
   isPaused,
   onSelectTile,
 }) {
@@ -42,12 +43,12 @@ export default function GameBoard({
     : '';
 
   return (
-    <div className="board-wrapper">
+    <div className={`board-wrapper ${swapMode ? 'swap-active' : ''}`}>
       <div
         className={`board-grid ${isPaused ? 'blurred' : ''}`}
         style={{
-          gridTemplateColumns: `0.5fr repeat(${cols}, minmax(0, 1fr)) 0.5fr`,
-          gridTemplateRows: `0.5fr repeat(${rows}, minmax(0, 1fr)) 0.5fr`,
+          gridTemplateColumns: `calc(var(--tile-size) * 0.5) repeat(${cols}, var(--tile-size)) calc(var(--tile-size) * 0.5)`,
+          gridTemplateRows: `calc(var(--tile-size) * 0.5) repeat(${rows}, var(--tile-size)) calc(var(--tile-size) * 0.5)`,
         }}
         role="grid"
         aria-label="Bảng trò chơi nối hình"
@@ -83,6 +84,7 @@ export default function GameBoard({
                   isHinted={isHinted}
                   isMismatch={isMismatch}
                   isMatching={isMatching}
+                  isSwapMode={swapMode}
                   onSelect={onSelectTile}
                 />
               );
@@ -104,14 +106,8 @@ export default function GameBoard({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <polyline
-              points={polylinePoints}
-              className="path-line-glow"
-            />
-            <polyline
-              points={polylinePoints}
-              className="path-line"
-            />
+            <polyline points={polylinePoints} className="path-line-glow" />
+            <polyline points={polylinePoints} className="path-line" />
           </svg>
         )}
       </div>
