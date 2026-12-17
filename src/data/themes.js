@@ -44,6 +44,27 @@ export const FRUIT_TILES = [
   { typeId: 'fruit-pear', icon: '🍐', label: 'Lê', bg: '#F7FEE7', accent: '#65A30D' },
 ];
 
+export const FLOWER_TILES = [
+  { typeId: 'flower-sakura', icon: '🌸', label: 'Hoa anh đào', bg: '#FCE7F3', accent: '#EC4899' },
+  { typeId: 'flower-hibiscus', icon: '🌺', label: 'Hoa dâm bụt', bg: '#FFE4E6', accent: '#E11D48' },
+  { typeId: 'flower-sunflower', icon: '🌻', label: 'Hướng dương', bg: '#FEF9C3', accent: '#CA8A04' },
+  { typeId: 'flower-rose', icon: '🌹', label: 'Hoa hồng', bg: '#FEE2E2', accent: '#DC2626' },
+  { typeId: 'flower-tulip', icon: '🌷', label: 'Hoa tulip', bg: '#FCE7F3', accent: '#DB2777' },
+  { typeId: 'flower-daisy', icon: '🌼', label: 'Hoa cúc', bg: '#FEF08A', accent: '#EAB308' },
+  { typeId: 'flower-lotus', icon: '🪷', label: 'Hoa sen', bg: '#FAE8FF', accent: '#C026D3' },
+  { typeId: 'flower-bouquet', icon: '💐', label: 'Bó hoa', bg: '#EDE9FE', accent: '#7C3AED' },
+  { typeId: 'flower-hyacinth', icon: '🪻', label: 'Lan dạ hương', bg: '#F3E8FF', accent: '#9333EA' },
+  { typeId: 'flower-wilted', icon: '🥀', label: 'Hồng nhung', bg: '#FFE4E6', accent: '#9F1239' },
+  { typeId: 'flower-clover', icon: '🍀', label: 'Cỏ bốn lá', bg: '#DCFCE7', accent: '#16A34A' },
+  { typeId: 'flower-maple', icon: '🍁', label: 'Lá phong', bg: '#FFEDD5', accent: '#EA580C' },
+  { typeId: 'flower-cactus', icon: '🌵', label: 'Xương rồng', bg: '#ECFCCB', accent: '#4D7C0F' },
+  { typeId: 'flower-herb', icon: '🌿', label: 'Lá xanh', bg: '#DCFCE7', accent: '#15803D' },
+  { typeId: 'flower-rice', icon: '🌾', label: 'Bông lúa', bg: '#FEF3C7', accent: '#D97706' },
+  { typeId: 'flower-potted', icon: '🪴', label: 'Chậu cây', bg: '#ECFCCB', accent: '#65A30D' },
+  { typeId: 'flower-palm', icon: '🌴', label: 'Cây dừa', bg: '#D1FAE5', accent: '#059669' },
+  { typeId: 'flower-pine', icon: '🌲', label: 'Cây thông', bg: '#DCFCE7', accent: '#166534' },
+];
+
 export const THEMES = {
   animals: {
     id: 'animals',
@@ -59,14 +80,22 @@ export const THEMES = {
     description: 'Trái cây tươi mát nhiều màu sắc',
     tiles: FRUIT_TILES,
   },
+  flowers: {
+    id: 'flowers',
+    name: 'Hình Hoa',
+    badge: '🌸',
+    description: 'Các loài hoa và cây lá rực rỡ',
+    tiles: FLOWER_TILES,
+  },
   mixed: {
     id: 'mixed',
     name: 'Hỗn Hợp',
     badge: '✨',
-    description: 'Kết hợp cả hình thú và hoa quả',
+    description: 'Kết hợp hình thú, hoa quả và hoa',
     tiles: [
-      ...ANIMAL_TILES.slice(0, 9),
-      ...FRUIT_TILES.slice(0, 9),
+      ...ANIMAL_TILES.slice(0, 6),
+      ...FRUIT_TILES.slice(0, 6),
+      ...FLOWER_TILES.slice(0, 6),
     ],
   },
 };

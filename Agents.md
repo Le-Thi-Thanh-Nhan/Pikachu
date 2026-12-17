@@ -3,7 +3,7 @@
 ## 1. Tổng quan dự án
 **Nối Hình Onet (Pikachu / Onet Connect)** là một trò chơi giải đố nối cặp hình trên nền web, xây dựng bằng **React 18** và **Vite 5** (JavaScript thuần, không dùng thư viện UI ngoài).
 
-Người chơi chọn 2 ô có hình giống nhau. Nếu tồn tại đường nối gồm **tối đa 3 đoạn thẳng** (tương đương **tối đa 2 lần rẽ góc vuông 90°**) đi qua các ô trống hoặc vùng viền ngoài bảng, 2 ô đó sẽ phát hiệu ứng đường nối và biến mất. Trò chơi hỗ trợ nhiều bộ hình (**Hình Thú**, **Hình Hoa Quả**, **Hỗn Hợp**), hệ thống **Level** tăng dần độ khó mỗi 5 màn, các cơ chế **sụt/dồn ô**, **mạng hồi sinh**, và các **đạo cụ hỗ trợ**.
+Người chơi chọn 2 ô có hình giống nhau. Nếu tồn tại đường nối gồm **tối đa 3 đoạn thẳng** (tương đương **tối đa 2 lần rẽ góc vuông 90°**) đi qua các ô trống hoặc vùng viền ngoài bảng, 2 ô đó sẽ phát hiệu ứng đường nối và biến mất. Trò chơi hỗ trợ nhiều bộ hình (**Hình Thú**, **Hình Hoa Quả**, **Hình Hoa**, **Hỗn Hợp**), **Menu chính với Đường Level** (lưu tiến độ trong `localStorage` để chơi lại level cũ bất kỳ), bảng mặc định `16×8` (`8×16`, 10 phút/ván), các cơ chế **sụt/dồn ô**, **mạng hồi sinh**, và các **đạo cụ hỗ trợ**.
 
 ---
 
@@ -25,15 +25,16 @@ Pikachu/
     ├── App.jsx                     # State trung tâm, level, mạng, đạo cụ, timer, combo
     ├── index.css                   # Toàn bộ CSS, ô thú nhỏ gọn (padding 4px) & animations
     ├── data/
-    │   ├── themes.js               # ANIMAL_TILES, FRUIT_TILES, THEMES, DIFFICULTIES
-    │   └── levels.js               # getLevelConfig(), SHIFT_MODES, bậc kích thước mỗi 5 level
+    │   ├── themes.js               # ANIMAL_TILES, FRUIT_TILES, FLOWER_TILES, THEMES
+    │   └── levels.js               # getLevelConfig(), SHIFT_MODES, mặc định 8x16 (10 phút)
     ├── utils/
     │   ├── pathfinding.js          # findConnectingPath() & findAnyValidPair()
     │   ├── boardGenerator.js       # createBoard(), shuffleRemainingTiles(), countRemainingTiles()
     │   ├── boardShift.js           # applyBoardShift() xử lý 7 kiểu sụt/dồn ô
     │   └── sound.js                # Bộ tổng hợp âm thanh bằng Web Audio API
     └── components/
-        ├── HeaderBar.jsx           # Hiển thị Level, kiểu sụt, chọn bộ hình, bật/tắt âm thanh
+        ├── MainMenu.jsx            # Menu chính, chọn theme & Đường Level (chơi lại level cũ)
+        ├── HeaderBar.jsx           # Nút về Menu, Level, kiểu sụt, chọn bộ hình, âm thanh
         ├── StatsBar.jsx            # Điểm, mạng (+đổi mạng), cặp còn lại, đồng hồ & đạo cụ
         ├── GameBoard.jsx           # Lưới (rows+2) x (cols+2) cố định theo --tile-size & SVG path
         ├── Tile.jsx                # Ô hình nhỏ gọn (padding 4px) với các trạng thái tương tác
@@ -51,7 +52,7 @@ Pikachu/
   { id: string, typeId: string, icon: string, label: string, bg: string, accent: string }
   ```
 - **Bất biến (Invariant):** `rows * cols` bắt buộc phải là **số chẵn** để mọi ô đều ghép thành cặp.
-- `getLevelConfig(level)` trong `src/data/levels.js` tăng kích thước bảng sau mỗi **5 level** (`4×6` → `6×8` → `8×10` → `8×12` → `10×14`) và xoay vòng 7 kiểu sụt ô (`none`, `down`, `up`, `left`, `right`, `center-in`, `center-out`) từ Level 3 trở đi.
+- `getLevelConfig(level)` trong `src/data/levels.js` mặc định bắt đầu ở `8×16` (128 ô = 64 cặp, 10 phút/ván = `600s`), tăng kích thước bảng sau mỗi **5 level** (`8×16` → `10×16` → `10×18` → `12×18`) và xoay vòng 7 kiểu sụt ô (`none`, `down`, `up`, `left`, `right`, `center-in`, `center-out`) từ Level 3 trở đi.
 
 ### 3.2. Hệ tọa độ mở rộng (Padded Grid) & Ô nhỏ gọn
 - Thuật toán tìm đường (`src/utils/pathfinding.js`) và lớp vẽ đường SVG (`src/components/GameBoard.jsx`) sử dụng lưới mở rộng kích thước `(rows + 2) × (cols + 2)` với chỉ số `pr ∈ [0, rows + 1]`, `pc ∈ [0, cols + 1]`.

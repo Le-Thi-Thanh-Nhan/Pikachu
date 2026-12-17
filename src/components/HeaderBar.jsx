@@ -7,26 +7,29 @@ export default function HeaderBar({
   levelConfig,
   soundEnabled,
   onToggleSound,
+  onOpenMenu,
 }) {
   return (
     <header className="header-bar">
       <div className="brand">
+        <button
+          type="button"
+          className="menu-back-btn"
+          onClick={onOpenMenu}
+          title="Mở Menu chính & Đường Level"
+        >
+          🏠 Menu
+        </button>
         <span className="brand-logo" aria-hidden="true">
           {THEMES[themeId]?.badge || '🐾'}
         </span>
         <div>
           <div className="brand-title-row">
             <h1 className="brand-title">Nối Hình Onet</h1>
-            <span className="level-badge">Level {levelConfig.level}</span>
-            <span
-              className="shift-badge"
-              title={levelConfig.shiftMode.description}
-            >
-              {levelConfig.shiftMode.icon} {levelConfig.shiftMode.name}
-            </span>
+            <span className="level-badge">Level {levelConfig.level} / 50</span>
           </div>
           <p className="brand-subtitle">
-            Bảng {levelConfig.rows}×{levelConfig.cols} · {levelConfig.shiftMode.description}
+            Bảng {levelConfig.cols}×{levelConfig.rows} · Tìm 2 hình giống nhau nối tối đa 3 đoạn thẳng
           </p>
         </div>
       </div>
@@ -39,6 +42,7 @@ export default function HeaderBar({
               type="button"
               className={`seg-btn ${themeId === theme.id ? 'active' : ''}`}
               onClick={() => onChangeTheme(theme.id)}
+              aria-pressed={themeId === theme.id}
               title={theme.description}
             >
               <span>{theme.badge}</span>

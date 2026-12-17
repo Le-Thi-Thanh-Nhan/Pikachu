@@ -108,6 +108,7 @@ export default function StatsBar({
           type="button"
           className={`action-btn swap-btn ${swapMode ? 'active' : ''}`}
           onClick={onToggleSwapMode}
+          aria-pressed={swapMode}
           disabled={!isPlaying || isPaused || (swapsLeft <= 0 && !swapMode)}
           title="Chọn 2 ô bất kỳ để hoán đổi vị trí cho nhau"
         >

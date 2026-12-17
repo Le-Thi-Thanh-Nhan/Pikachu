@@ -15,12 +15,11 @@ Hai ô `A` và `B` trên bảng được ghép cặp hợp lệ khi:
 
 ## 3. Hệ thống Level & 7 kiểu sụt bảng (`src/data/levels.js`, `src/utils/boardShift.js`)
 
-- **Tăng ô mỗi 5 level:**
-  - Level 1–5: `4×6` (24 ô)
-  - Level 6–10: `6×8` (48 ô)
-  - Level 11–15: `8×10` (80 ô)
-  - Level 16–20: `8×12` (96 ô)
-  - Level 21+: `10×14` (140 ô)
+- **Tăng ô mỗi 5 level (thời gian 10 phút / ván = 600s):**
+  - Level 1–5: `8×16` (128 ô = 64 cặp)
+  - Level 6–10: `10×16` (160 ô = 80 cặp)
+  - Level 11–15: `10×18` (180 ô = 90 cặp)
+  - Level 16+: `12×18` (216 ô = 108 cặp)
 - **Các kiểu dịch chuyển sau khi xóa cặp ô:**
   - `none`: Cố định.
   - `down`: Các ô phía trên rơi xuống đáy cột.

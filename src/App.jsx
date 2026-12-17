@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { THEMES } from './data/themes';
-import { getLevelConfig } from './data/levels';
+import { TOTAL_LEVELS, getLevelConfig } from './data/levels';
 import { findConnectingPath, findAnyValidPair } from './utils/pathfinding';
 import {
   createBoard,
@@ -20,6 +20,19 @@ import HeaderBar from './components/HeaderBar';
 import StatsBar from './components/StatsBar';
 import GameBoard from './components/GameBoard';
 import GameModal from './components/GameModal';
+import MainMenu from './components/MainMenu';
+
+const MAX_LEVEL_STORAGE_KEY = 'pikachu_onet_max_level';
+
+function loadMaxUnlockedLevel() {
+  try {
+    const raw = localStorage.getItem(MAX_LEVEL_STORAGE_KEY);
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+  } catch {
+    return 1;
+  }
+}
 
 const INITIAL_LIVES = 3;
 const MAX_LIVES = 5;
@@ -35,6 +48,10 @@ const TIME_BOOST_SECONDS = 30;
 const COMBO_WINDOW_MS = 3500;
 
 export default function App() {
+  const [screen, setScreen] = useState('menu'); // 'menu' | 'game'
+  const [hasActiveGame, setHasActiveGame] = useState(false);
+  const [maxUnlockedLevel, setMaxUnlockedLevel] = useState(loadMaxUnlockedLevel);
+
   const [themeId, setThemeId] = useState('animals');
   const [level, setLevel] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -125,6 +142,7 @@ export default function App() {
       setMaxTime(nextCfg.timeSeconds);
       setIsPaused(false);
       setStatus('playing');
+      setHasActiveGame(true);
       lastMatchTimeRef.current = 0;
 
       if (resetRun) {
@@ -148,7 +166,7 @@ export default function App() {
 
   // Bộ đếm thời gian
   useEffect(() => {
-    if (status !== 'playing' || isPaused) return undefined;
+    if (screen !== 'game' || status !== 'playing' || isPaused) return undefined;
 
     const interval = setInterval(() => {
       setTimeLeft((prev) => {
@@ -167,7 +185,7 @@ export default function App() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [status, isPaused, lives, soundEnabled]);
+  }, [screen, status, isPaused, lives, soundEnabled]);
 
   useEffect(() => {
     return () => {
@@ -179,7 +197,26 @@ export default function App() {
   const handleChangeTheme = (nextThemeId) => {
     if (nextThemeId === themeId) return;
     setThemeId(nextThemeId);
-    setupLevelBoard(1, nextThemeId, { resetRun: true });
+    if (screen === 'game') {
+      setupLevelBoard(level, nextThemeId, { resetRun: true });
+    }
+  };
+
+  const handleSelectLevelFromMenu = (targetLevel) => {
+    setupLevelBoard(targetLevel, themeId, { resetRun: true });
+    setScreen('game');
+  };
+
+  const handleOpenMenu = () => {
+    if (status === 'playing') {
+      setIsPaused(true);
+    }
+    setScreen('menu');
+  };
+
+  const handleResumeFromMenu = () => {
+    setIsPaused(false);
+    setScreen('game');
   };
 
   const handleSelectTile = (r, c) => {
@@ -256,6 +293,15 @@ export default function App() {
           if (remaining === 0) {
             setStatus('won');
             setScore((s) => s + timeLeft * 10);
+            setMaxUnlockedLevel((prevMax) => {
+              const nextMax = Math.min(TOTAL_LEVELS, Math.max(prevMax, level + 1));
+              try {
+                localStorage.setItem(MAX_LEVEL_STORAGE_KEY, String(nextMax));
+              } catch {
+                // Bỏ qua nếu localStorage bị chặn
+              }
+              return nextMax;
+            });
             playWinSound(soundEnabled);
             return shiftedBoard;
           }
@@ -357,6 +403,20 @@ export default function App() {
   const remainingPairs = countRemainingTiles(board) / 2;
   const totalPairs = (levelConfig.rows * levelConfig.cols) / 2;
 
+  if (screen === 'menu') {
+    return (
+      <MainMenu
+        themeId={themeId}
+        onChangeTheme={handleChangeTheme}
+        maxUnlockedLevel={maxUnlockedLevel}
+        currentLevel={level}
+        hasActiveGame={hasActiveGame}
+        onResumeCurrent={handleResumeFromMenu}
+        onSelectLevel={handleSelectLevelFromMenu}
+      />
+    );
+  }
+
   return (
     <div className="app-shell">
       <div className="app-container">
@@ -366,6 +426,7 @@ export default function App() {
           levelConfig={levelConfig}
           soundEnabled={soundEnabled}
           onToggleSound={() => setSoundEnabled((prev) => !prev)}
+          onOpenMenu={handleOpenMenu}
         />
 
         <StatsBar
@@ -392,7 +453,7 @@ export default function App() {
           onToggleSwapMode={handleToggleSwapMode}
           onShuffle={handleShuffle}
           onTogglePause={() => setIsPaused((prev) => !prev)}
-          onRestart={() => setupLevelBoard(1, themeId, { resetRun: true })}
+          onRestart={() => setupLevelBoard(level, themeId, { resetRun: true })}
         />
 
         {toast && (
@@ -417,7 +478,7 @@ export default function App() {
 
         <footer className="app-footer">
           <span>
-            Chủ đề: <strong>{theme.badge} {theme.name}</strong> · Cứ mỗi 5 level sẽ tăng kích thước bảng · Đổi mạng bằng điểm (tối đa {MAX_LIVES} mạng).
+            Chủ đề: <strong>{theme.badge} {theme.name}</strong> · Bảng 16×8 (10 phút/ván) · Đổi mạng bằng điểm (tối đa {MAX_LIVES} mạng).
           </span>
         </footer>
       </div>
@@ -432,7 +493,8 @@ export default function App() {
         onResume={() => setIsPaused(false)}
         onRevive={handleRevive}
         onNextLevel={() => setupLevelBoard(level + 1, themeId, { resetRun: false })}
-        onRestart={() => setupLevelBoard(1, themeId, { resetRun: true })}
+        onRestart={() => setupLevelBoard(level, themeId, { resetRun: true })}
+        onOpenMenu={handleOpenMenu}
       />
     </div>
   );

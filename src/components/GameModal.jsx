@@ -1,4 +1,5 @@
 import React from 'react';
+import { TOTAL_LEVELS } from '../data/levels';
 
 export default function GameModal({
   status,
@@ -11,6 +12,7 @@ export default function GameModal({
   onRevive,
   onNextLevel,
   onRestart,
+  onOpenMenu,
 }) {
   if (status === 'playing' && !isPaused) return null;
 
@@ -27,8 +29,11 @@ export default function GameModal({
     title = 'Hết thời gian!';
     message = `Bạn còn ${lives} mạng. Sử dụng 1 mạng để hồi sinh và nhận thêm 2 phút (+120 giây) chơi tiếp Level ${level}?`;
   } else if (status === 'won') {
-    emoji = '🏆';
-    title = `Hoàn thành Level ${level}!`;
+    const isFinalLevel = level >= TOTAL_LEVELS;
+    emoji = isFinalLevel ? '👑' : '🏆';
+    title = isFinalLevel
+      ? `Chúc mừng! Hoàn thành ${TOTAL_LEVELS} Level!`
+      : `Hoàn thành Level ${level}!`;
     message = `Xuất sắc! Điểm hiện tại: ${score.toLocaleString('vi-VN')} (còn ${timeLeft}s).`;
   } else if (status === 'lost') {
     emoji = '⏰';
@@ -57,13 +62,16 @@ export default function GameModal({
               💖 Hồi sinh (+2 phút)
             </button>
           )}
-          {status === 'won' && (
+          {status === 'won' && level < TOTAL_LEVELS && (
             <button type="button" className="primary-btn" onClick={onNextLevel}>
               ➡ Qua Level {level + 1}
             </button>
           )}
           <button type="button" className="secondary-btn" onClick={onRestart}>
-            ↻ Chơi lại Level 1
+            ↻ Chơi lại Level {level}
+          </button>
+          <button type="button" className="secondary-btn" onClick={onOpenMenu}>
+            🏠 Menu chính
           </button>
         </div>
       </div>

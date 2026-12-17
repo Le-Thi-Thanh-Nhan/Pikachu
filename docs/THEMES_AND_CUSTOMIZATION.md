@@ -17,7 +17,8 @@ Mỗi ô hình mẫu trong `ANIMAL_TILES` hoặc `FRUIT_TILES` có cấu trúc:
 Các bộ hình được khai báo trong `THEMES`:
 - `animals`: Hình Thú (18 loại)
 - `fruits`: Hình Hoa Quả (18 loại)
-- `mixed`: Hỗn Hợp (9 thú + 9 hoa quả)
+- `flowers`: Hình Hoa (18 loại)
+- `mixed`: Hỗn Hợp (6 thú + 6 hoa quả + 6 hoa)
 
 ## 2. Cách thêm một bộ hình mới
 

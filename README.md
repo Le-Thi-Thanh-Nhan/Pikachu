@@ -4,9 +4,10 @@
 
 ## Tính năng chính
 
-- **Nhiều bộ hình:** 🐾 **Hình Thú**, 🍓 **Hình Hoa Quả**, ✨ **Hỗn Hợp**.
+- **Nhiều bộ hình:** 🐾 **Hình Thú**, 🍓 **Hình Hoa Quả**, 🌸 **Hình Hoa**, ✨ **Hỗn Hợp**.
+- **Menu chính & Đường Level:** Hiển thị lộ trình các màn chơi theo từng chặng 5 level, lưu tiến độ tự động và cho phép **chơi lại bất kỳ level cũ nào đã mở khóa**.
 - **Hệ thống Level tăng tiến:**
-  - Cứ sau mỗi **5 level**, kích thước bảng và số lượng loại hình tăng dần (`4×6` → `6×8` → `8×10` → `8×12` → `10×14`).
+  - Mặc định bắt đầu với bảng **16×8** (`8×16` = 128 ô = 64 cặp) và **10 phút/ván** (`600s`). Cứ sau mỗi **5 level**, kích thước bảng tăng dần (`8×16` → `10×16` → `10×18` → `12×18`).
   - Từ Level 3 trở đi, các ô còn lại sau khi nối thành công sẽ **dịch chuyển** theo cơ chế của màn: cố định, sụt xuống, sụt lên, sụt sang trái, sụt sang phải, dồn vào chính giữa, hoặc tách sang 2 bên từ chính giữa.
 - **Chế độ Mạng & Hồi sinh:**
   - Khởi đầu với **3 mạng** (tối đa 5 mạng). Khi hết giờ, dùng 1 mạng để hồi sinh và nhận thêm **+2 phút**.
